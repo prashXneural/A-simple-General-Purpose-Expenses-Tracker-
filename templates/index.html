@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <meta name="theme-color" content="#1e90ff">
+
+    <!-- Manifest for PWA -->
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f5f6fa;
+        }
+        header {
+            background: #1e90ff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            padding: 15px;
+        }
+        form {
+            background: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        form input, form select, form button {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        form button {
+            background: #1e90ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        form button:hover {
+            background: #0f78d1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        table th, table td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+        table th {
+            background: #f0f0f0;
+        }
+        .summary {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .summary div {
+            text-align: center;
+        }
+        #btnInstall {
+            display: none;
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 9999;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #1e90ff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>💰 Expense Tracker</h1>
+</header>
+
+<div class="container">
+    <!-- Summary -->
+    <div class="summary">
+        <div>
+            <h3>Income</h3>
+            <p style="color:green;">₹{{ income }}</p>
+        </div>
+        <div>
+            <h3>Expense</h3>
+            <p style="color:red;">₹{{ expense }}</p>
+        </div>
+        <div>
+            <h3>Balance</h3>
+            <p style="color:blue;">₹{{ balance }}</p>
+        </div>
+    </div>
+
+    <!-- Add Record Form -->
+    <form method="POST">
+        <select name="type" required>
+            <option value="">-- Select Type --</option>
+            <option value="Income">Income</option>
+            <option value="Expense">Expense</option>
+        </select>
+        <input type="text" name="category" placeholder="Category" required>
+        <input type="number" step="0.01" name="amount" placeholder="Amount" required>
+        <input type="text" name="description" placeholder="Description">
+        <button type="submit">Add Record</button>
+    </form>
+
+    <!-- Records Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in records %}
+            <tr>
+                <td>{{ r['Date'] }}</td>
+                <td>{{ r['Type'] }}</td>
+                <td>{{ r['Category'] }}</td>
+                <td>{{ r['Amount'] }}</td>
+                <td>{{ r['Description'] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Install App Button -->
+<button id="btnInstall">Install App</button>
+
+<script>
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/service-worker.js')
+            .then(reg => console.log('SW registered', reg))
+            .catch(err => console.log('SW registration failed', err));
+    }
+
+    let deferredPrompt;
+    const btn = document.getElementById('btnInstall');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        btn.style.display = 'block';
+    });
+
+    btn.addEventListener('click', async () => {
+        btn.style.display = 'none';
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        console.log('User choice', choice);
+    });
+
+    window.addEventListener('appinstalled', () => {
+        console.log('PWA installed 🎉');
+    });
+</script>
+
+</body>
+</html>

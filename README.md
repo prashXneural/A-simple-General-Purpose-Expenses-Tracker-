@@ -1,1 +1,1 @@
-# A-simple-General-Purpose-Expenses-Tracker-
+This is the general purpose expenses tracker app by which you can easily track your expenses,income and balance.
